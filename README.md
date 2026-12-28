@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: crichards0070/tulgey-check@v1
+      - uses: crichards0070/tulgey-check@main
 ```
 
 A change gets a red mark when one of the five is found. The run's summary page says what and where.
