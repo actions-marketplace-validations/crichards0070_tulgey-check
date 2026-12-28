@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Audit of Sample Bakery Shop (made up), Tulgey by Sivil code check</title>
+<style>:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; background: #fff; color: #1c2025; font: 1rem/1.55 system-ui, sans-serif; overflow-wrap: anywhere; }
+h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.25; }
+h1 { font-size: 1.9rem; } h2 { font-size: 1.45rem; margin-top: 2.5rem; } h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+a { color: #7a5310; }
+header p { padding-bottom: 1rem; border-bottom: 2px solid #d9a84e; font-weight: 600; }
+footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid #c9c5bb; font-size: .85rem; }
+.addresses { display: flex; flex-wrap: wrap; gap: 1rem 4rem; } address { font-style: normal; }
+.quiet { color: #565c64; font-size: .9rem; }
+.tally { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding: 0; list-style: none; }
+.notice { padding: 1rem 1.25rem; border: 2px solid #a8281f; } .notice h2 { margin-top: 0; }
+.finding { padding-block: 1.25rem; border-top: 1px solid #c9c5bb; }
+.tag { display: inline-block; padding: 0 .45rem; border: 1px solid currentColor; border-radius: 3px; font-size: .8rem; font-weight: 600; color: #565c64; }
+.tag.critical { background: #a8281f; color: #fff; border-color: #a8281f; } .tag.high { color: #a8281f; } .tag.medium { color: #7a5310; }
+code, pre { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+pre { padding: .6rem .8rem; background: #f4f2ec; white-space: pre-wrap; margin: .4rem 0 .8rem; }
+.refs { font-size: .85rem; color: #565c64; margin: .75rem 0 0; } .refs div { padding-block: .1rem; } .refs dt { display: inline; font-weight: 600; } .refs dt::after { content: ": "; } .refs dd { display: inline; margin: 0; }
+table { width: 100%; border-collapse: collapse; } th, td { padding: .5rem .75rem .5rem 0; border-top: 1px solid #c9c5bb; text-align: left; vertical-align: top; font-weight: 400; } td { width: 16rem; }
+@media (max-width: 40rem) { td { width: 9rem; } }
+@media print { body { padding: 0; font-size: 10pt; } pre, tr, h3 { break-inside: avoid; } h2, h3 { break-after: avoid; } }
+</style>
+</head>
+<body>
+<header><p><a href="https://sivilltd.com">Tulgey by Sivil</a> code check</p></header>
+<main>
+<h1>Sample Bakery Shop (made up): Fix 8 serious problems before you release</h1>
+<ul class="tally">
+  <li class="critical"><b>4</b> Critical</li>
+  <li class="high"><b>4</b> High</li>
+  <li class="medium"><b>3</b> Medium</li>
+  <li class="low"><b>2</b> Low</li>
+  <li class="info"><b>2</b> Notes</li>
+</ul>
+
+<p class="quiet">Audited <time datetime="2026-12-28T02:35:57+00:00">December 28, 2026 at 02:35 UTC</time>. 4 files and 30 lines of code.</p>
+
+<p>Automatic checks cannot see everything. They can miss problems, and some of what they report will turn out to be harmless. A person still has to check how the app behaves.</p>
+<section>
+<h2>What was found</h2>
+<article class="finding">
+  <h3><span class="tag critical">Critical</span> Password or key saved in the code</h3>
+  <p><b>Why it matters.</b> Anyone who can see the code can use this key. Copies stay in the project&#39;s history even after it is deleted.</p>
+  <p><b>How to fix it.</b> Replace (rotate) the key at the provider first, then load the new one from a secret store or environment setting.</p>
+  <ul>
+    <li><code>.env:1</code>. Stripe live key: sk_live_********<pre><code>STRIPE_SECRET_KEY=sk_live_********</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-798</dd></div><div><dt>OWASP Top 10</dt><dd>A07:2025 Authentication Failures</dd></div><div><dt>OWASP ASVS V13.3.1</dt><dd>Verify that a secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets. These could include passwords, key material, integrations with databases and third-party systems, keys and seeds for time-based tokens, other internal secrets, and API keys. Secrets must not be included in application source code or included in build artifacts. For an L3 application, this must involve a hardware-backed solution such as an HSM.</dd></div><div><dt>PCI DSS 8.6.2</dt><dd>Do not write passwords into code or settings files <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag critical">Critical</span> Database query built from outside input</h3>
+  <p><b>Why it matters.</b> Someone can type database commands into your app and read, change or delete customer data.</p>
+  <p><b>How to fix it.</b> Pass values as query parameters (placeholders) instead of joining them into the query text.</p>
+  <ul>
+    <li><code>src/server.js:9</code>. Request data is joined into a database query. <i>Second check: Confirmed. Followed from request.query to this line.</i><pre><code>const rows = await db.query(&#34;SELECT * FROM orders WHERE email = &#39;&#34; + req.query.email + &#34;&#39;&#34;);</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-89, one of the 25 most dangerous software weaknesses of 2026</dd></div><div><dt>OWASP Top 10</dt><dd>A05:2025 Injection</dd></div><div><dt>OWASP ASVS V1.2.4</dt><dd>Verify that data selection or database queries (e.g., SQL, HQL, NoSQL, Cypher) use parameterized queries, ORMs, entity frameworks, or are otherwise protected from SQL Injection and other database injection attacks. This is also relevant when writing stored procedures.</dd></div><div><dt>PCI DSS 6.2.4</dt><dd>Prevent common software attacks in custom code <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.6</dt><dd>Protect against outside threats <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag critical">Critical</span> The customer&#39;s browser decides the price</h3>
+  <p><b>Why it matters.</b> A buyer can change the amount in the request and pay one cent.</p>
+  <p><b>How to fix it.</b> Send only a product ID from the browser and look the price up on the server.</p>
+  <ul>
+    <li><code>src/server.js:14</code>. The payment amount comes from the customer&#39;s browser.<pre><code>const intent = await stripe.paymentIntents.create({ amount: req.body.amount, currency: &#34;usd&#34; });</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-472</dd></div><div><dt>OWASP Top 10</dt><dd>A06:2025 Insecure Design</dd></div><div><dt>OWASP ASVS V2.2.2</dt><dd>Verify that the application is designed to enforce input validation at a trusted service layer. While client-side validation improves usability and should be encouraged, it must not be relied upon as a security control.</dd></div><div><dt>PCI DSS 6.2.4</dt><dd>Prevent common software attacks in custom code <i>(our wording)</i></dd></div><div><dt>SOC 2 PI1.2</dt><dd>Accept only complete and accurate input <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag critical">Critical</span> Payment notice accepted without checking who sent it</h3>
+  <p><b>Why it matters.</b> Anyone can send a fake &#34;payment succeeded&#34; message and get your product for free.</p>
+  <p><b>How to fix it.</b> Verify the payment provider&#39;s signature on every notice before acting on it.</p>
+  <ul>
+    <li><code>src/server.js:20</code>. This handles a payment notice, but we found no signature check in the file.<pre><code>if (event.type === &#34;payment_intent.succeeded&#34;) {</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-345</dd></div><div><dt>OWASP Top 10</dt><dd>A08:2025 Software or Data Integrity Failures</dd></div><div><dt>OWASP ASVS V2.2.2</dt><dd>Verify that the application is designed to enforce input validation at a trusted service layer. While client-side validation improves usability and should be encouraged, it must not be relied upon as a security control.</dd></div><div><dt>PCI DSS 6.2.4</dt><dd>Prevent common software attacks in custom code <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div><div><dt>SOC 2 PI1.2</dt><dd>Accept only complete and accurate input <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag high">High</span> Settings file with secrets is stored in the project</h3>
+  <p><b>Why it matters.</b> Files like .env usually hold passwords and keys, and everyone with the code gets a copy.</p>
+  <p><b>How to fix it.</b> Remove the file from the project, add it to .gitignore, and replace every key that was in it.</p>
+  <ul>
+    <li><code>.env:1</code>. This settings file is part of the project.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-538</dd></div><div><dt>OWASP Top 10</dt><dd>A02:2025 Security Misconfiguration</dd></div><div><dt>OWASP ASVS V13.3.1</dt><dd>Verify that a secrets management solution, such as a key vault, is used to securely create, store, control access to, and destroy backend secrets. These could include passwords, key material, integrations with databases and third-party systems, keys and seeds for time-based tokens, other internal secrets, and API keys. Secrets must not be included in application source code or included in build artifacts. For an L3 application, this must involve a hardware-backed solution such as an HSM.</dd></div><div><dt>PCI DSS 8.6.2</dt><dd>Do not write passwords into code or settings files <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag high">High</span> Table created without row-level security</h3>
+  <p><b>Why it matters.</b> In Supabase, a public table without row-level security can be read and changed by anyone who has the app&#39;s public key.</p>
+  <p><b>How to fix it.</b> Turn on row-level security for the table and add rules for who can see each row.</p>
+  <ul>
+    <li><code>supabase/migrations/001_orders.sql:1</code>. We found no row-level security for the table orders.<pre><code>create table public.orders (id uuid primary key, email text, total int, paid boolean);</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-862, one of the 25 most dangerous software weaknesses of 2026</dd></div><div><dt>OWASP Top 10</dt><dd>A01:2025 Broken Access Control</dd></div><div><dt>OWASP ASVS V8.2.2</dt><dd>Verify that the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure direct object reference (IDOR) and broken object level authorization (BOLA).</dd></div><div><dt>PCI DSS 7.2.1</dt><dd>Give each person and system only the access they need <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.3</dt><dd>Limit access by role <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag high">High</span> Outside input shown on a page without being cleaned</h3>
+  <p><b>Why it matters.</b> Someone can plant a script that runs in your customers&#39; browsers and steals logins or card details as they are typed.</p>
+  <p><b>How to fix it.</b> Let the page framework escape the value, or send it as plain text or JSON.</p>
+  <ul>
+    <li><code>src/server.js:25</code>. Request data is sent back as a web page. <i>Second check: Confirmed. Followed from request.query to this line.</i><pre><code>app.get(&#34;/search&#34;, (req, res) =&gt; res.send(&#34;&lt;h1&gt;Results for &#34; + req.query.q + &#34;&lt;/h1&gt;&#34;));</code></pre></li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-79, one of the 25 most dangerous software weaknesses of 2026</dd></div><div><dt>OWASP Top 10</dt><dd>A05:2025 Injection</dd></div><div><dt>OWASP ASVS V1.2.1</dt><dd>Verify that output encoding for an HTTP response, HTML document, or XML document is relevant for the context required, such as encoding the relevant characters for HTML elements, HTML attributes, HTML comments, CSS, or HTTP header fields, to avoid changing the message or document structure.</dd></div><div><dt>OWASP ASVS V3.2.2</dt><dd>Verify that content intended to be displayed as text, rather than rendered as HTML, is handled using safe rendering functions (such as createTextNode or textContent) to prevent unintended execution of content such as HTML or JavaScript.</dd></div><div><dt>PCI DSS 6.2.4</dt><dd>Prevent common software attacks in custom code <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.1</dt><dd>Protect data with access controls <i>(our wording)</i></dd></div><div><dt>SOC 2 CC6.6</dt><dd>Protect against outside threats <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag high">High</span> Third-party part with a known security problem</h3>
+  <p><b>Why it matters.</b> The weakness is public, so attackers already know how to look for it.</p>
+  <p><b>How to fix it.</b> Update to a fixed version and test the app again.</p>
+  <ul>
+    <li><code>package.json:1</code>. lodash 4.17.15 has 5 known problems: CVE-2020-28500, CVE-2021-23337, CVE-2020-8203, CVE-2026-4800 and 1 more. Update lodash to 4.18.0 or newer and test again.</li>
+    <li><code>package.json:1</code> (Medium). express 4.17.1 has 2 known problems: CVE-2024-43796, CVE-2024-29041. Update express to 4.20.0 or newer and test again.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-1395</dd></div><div><dt>OWASP Top 10</dt><dd>A03:2025 Software Supply Chain Failures</dd></div><div><dt>OWASP ASVS V15.2.1</dt><dd>Verify that the application only contains components which have not breached the documented update and remediation time frames.</dd></div><div><dt>PCI DSS 6.3.1</dt><dd>Find and rank security weaknesses <i>(our wording)</i></dd></div><div><dt>PCI DSS 6.3.3</dt><dd>Install security updates on time <i>(our wording)</i></dd></div><div><dt>SOC 2 CC7.1</dt><dd>Watch for new weaknesses <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag medium">Medium</span> No automated tests found</h3>
+  <p><b>Why it matters.</b> Nothing checks that a change did not break something else.</p>
+  <p><b>How to fix it.</b> Start with tests for sign-in, payment and saving data.</p>
+  <ul>
+    <li><code>.:1</code>. We found code but no test files.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>OWASP Top 10</dt><dd>A06:2025 Insecure Design</dd></div><div><dt>PCI DSS 6.2.3</dt><dd>Review custom code before release <i>(our wording)</i></dd></div><div><dt>SOC 2 CC8.1</dt><dd>Approve, test and control changes <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag medium">Medium</span> Third-party versions are not locked</h3>
+  <p><b>Why it matters.</b> Each install can bring in different code, and we cannot check the exact versions you run.</p>
+  <p><b>How to fix it.</b> Save the lock file your package manager creates into the project.</p>
+  <ul>
+    <li><code>package.json:1</code>. package.json asks for parts, but there is no lock file.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>Known as</dt><dd>CWE-1357</dd></div><div><dt>OWASP Top 10</dt><dd>A03:2025 Software Supply Chain Failures</dd></div><div><dt>OWASP ASVS V15.1.2</dt><dd>Verify that an inventory catalog, such as software bill of materials (SBOM), is maintained of all third-party libraries in use, including verifying that components come from pre-defined, trusted, and continually maintained repositories.</dd></div><div><dt>PCI DSS 6.3.2</dt><dd>Keep a list of custom and third-party software <i>(our wording)</i></dd></div><div><dt>SOC 2 CC8.1</dt><dd>Approve, test and control changes <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag low">Low</span> No automatic check runs on changes</h3>
+  <p><b>Why it matters.</b> Changes can go live without anyone or anything checking them.</p>
+  <p><b>How to fix it.</b> Add the auditor&#39;s GitHub check and run your tests in the same place.</p>
+  <ul>
+    <li><code>.:1</code>. We found no file that runs checks on each change.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>OWASP Top 10</dt><dd>A08:2025 Software or Data Integrity Failures</dd></div><div><dt>PCI DSS 6.5.1</dt><dd>Follow a change process for production <i>(our wording)</i></dd></div><div><dt>SOC 2 CC8.1</dt><dd>Approve, test and control changes <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag low">Low</span> No automatic updates for third-party parts</h3>
+  <p><b>Why it matters.</b> Security fixes for parts you use can go unnoticed for months.</p>
+  <p><b>How to fix it.</b> Turn on Dependabot or Renovate.</p>
+  <ul>
+    <li><code>.:1</code>. We found no Dependabot or Renovate settings.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>OWASP Top 10</dt><dd>A03:2025 Software Supply Chain Failures</dd></div><div><dt>OWASP ASVS V15.1.1</dt><dd>Verify that application documentation defines risk based remediation time frames for 3rd party component versions with vulnerabilities and for updating libraries in general, to minimize the risk from these components.</dd></div><div><dt>PCI DSS 6.3.3</dt><dd>Install security updates on time <i>(our wording)</i></dd></div><div><dt>SOC 2 CC7.1</dt><dd>Watch for new weaknesses <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag info">Note</span> Nobody is named to review changes</h3>
+  <p><b>Why it matters.</b> SOC 2 auditors look for proof that someone approves each change.</p>
+  <p><b>How to fix it.</b> Add a CODEOWNERS file that names who reviews which parts.</p>
+  <ul>
+    <li><code>.:1</code>. We found no CODEOWNERS file.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>PCI DSS 6.5.1</dt><dd>Follow a change process for production <i>(our wording)</i></dd></div><div><dt>SOC 2 CC8.1</dt><dd>Approve, test and control changes <i>(our wording)</i></dd></div></dl>
+
+</article>
+<article class="finding">
+  <h3><span class="tag info">Note</span> No way to report a security problem</h3>
+  <p><b>Why it matters.</b> Someone who finds a weakness has no safe way to tell you.</p>
+  <p><b>How to fix it.</b> Add a SECURITY.md file with a contact address.</p>
+  <ul>
+    <li><code>.:1</code>. We found no SECURITY.md file.</li>
+  </ul>
+  <dl class="refs">
+<div><dt>PCI DSS 6.3.1</dt><dd>Find and rank security weaknesses <i>(our wording)</i></dd></div><div><dt>SOC 2 CC2.3</dt><dd>Communicate with outside parties <i>(our wording)</i></dd></div></dl>
+
+</article>
+</section>
+<section>
+<h2>What is still not proven</h2>
+<p>No tool can answer these. A person has to look into each one.</p>
+<article class="finding"><h3>These files answer requests and show no sign-in check</h3><p>They may be public on purpose, or the check may be in another file. Confirm that each one is safe for a stranger to call.</p><details class="more"><summary>Which files</summary><ul class="files"><li><code>src/server.js</code></li></ul></details></article>
+<article class="finding"><h3>Nobody has shown that customers only see their own records</h3><p>No automatic check can tell whose record is whose. Sign in as one customer and try to open another customer&#39;s records, or have someone read how these files pick what to show.</p><details class="more"><summary>Which files</summary><ul class="files"><li><code>src/server.js</code></li></ul></details></article>
+</section>
+<section>
+  <h2>OWASP Top 10 (2025)</h2>
+  <table>
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><b>A01</b> Broken Access Control</th>
+    <td><span class="tag high">1 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A02</b> Security Misconfiguration</th>
+    <td><span class="tag high">1 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A03</b> Software Supply Chain Failures</th>
+    <td><span class="tag high">4 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A04</b> Cryptographic Failures</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>A05</b> Injection</th>
+    <td><span class="tag high">2 found, 2 serious</span></td></tr>
+    <tr><th scope="row"><b>A06</b> Insecure Design</th>
+    <td><span class="tag high">2 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A07</b> Authentication Failures</th>
+    <td><span class="tag high">1 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A08</b> Software or Data Integrity Failures</th>
+    <td><span class="tag high">2 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>A09</b> Security Logging and Alerting Failures</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>A10</b> Mishandling of Exceptional Conditions</th>
+    <td>Nothing found</td></tr>
+    </tbody>
+  </table>
+</section>
+<section>
+  <h2>PCI DSS 4.0.1</h2>
+<p class="quiet">The PCI DSS 4.0.1 and SOC 2 numbers are real, but the wording and the links to each problem are ours. Read the official text before you show this to an assessor. This audit is not a PCI or SOC 2 certificate.</p>  <table>
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><b>1.3.1</b> Limit traffic into the card data environment</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>2.2.1</b> Use secure settings on every system</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>3.3.1</b> Do not keep security codes or other sensitive card login data after approval</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>3.5.1</b> Make stored card numbers unreadable</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>4.2.1</b> Encrypt card data sent over open networks</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>6.2.3</b> Review custom code before release</th>
+    <td><span class="tag medium">1 found</span></td></tr>
+    <tr><th scope="row"><b>6.2.4</b> Prevent common software attacks in custom code</th>
+    <td><span class="tag high">4 found, 4 serious</span></td></tr>
+    <tr><th scope="row"><b>6.3.1</b> Find and rank security weaknesses</th>
+    <td><span class="tag high">3 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>6.3.2</b> Keep a list of custom and third-party software</th>
+    <td><span class="tag medium">1 found</span></td></tr>
+    <tr><th scope="row"><b>6.3.3</b> Install security updates on time</th>
+    <td><span class="tag high">3 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>6.4.3</b> Manage every script on the payment page</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>6.5.1</b> Follow a change process for production</th>
+    <td><span class="tag medium">2 found</span></td></tr>
+    <tr><th scope="row"><b>6.5.5</b> Do not use real card numbers for testing</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>7.2.1</b> Give each person and system only the access they need</th>
+    <td><span class="tag high">1 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>8.2.8</b> Sign people out after inactivity</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>8.3.1</b> Require a login factor for every user</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>8.3.2</b> Protect passwords with strong cryptography</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>8.6.2</b> Do not write passwords into code or settings files</th>
+    <td><span class="tag high">2 found, 2 serious</span></td></tr>
+    <tr><th scope="row"><b>11.6.1</b> Detect changes to the payment page</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>12.5.2</b> Know everywhere card data goes</th>
+    <td>Nothing found</td></tr>
+    </tbody>
+  </table>
+</section>
+<section>
+  <h2>SOC 2</h2>
+<p class="quiet">The PCI DSS 4.0.1 and SOC 2 numbers are real, but the wording and the links to each problem are ours. Read the official text before you show this to an assessor. This audit is not a PCI or SOC 2 certificate.</p>  <table>
+    <thead><tr><th scope="col">Requirement</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><b>CC2.3</b> Communicate with outside parties</th>
+    <td><span class="tag medium">1 found</span></td></tr>
+    <tr><th scope="row"><b>CC6.1</b> Protect data with access controls</th>
+    <td><span class="tag high">6 found, 6 serious</span></td></tr>
+    <tr><th scope="row"><b>CC6.3</b> Limit access by role</th>
+    <td><span class="tag high">1 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>CC6.6</b> Protect against outside threats</th>
+    <td><span class="tag high">2 found, 2 serious</span></td></tr>
+    <tr><th scope="row"><b>CC6.7</b> Protect data while it moves</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>CC6.8</b> Prevent and detect harmful software</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>CC7.1</b> Watch for new weaknesses</th>
+    <td><span class="tag high">3 found, 1 serious</span></td></tr>
+    <tr><th scope="row"><b>CC7.2</b> Watch systems for problems</th>
+    <td>Nothing found</td></tr>
+    <tr><th scope="row"><b>CC8.1</b> Approve, test and control changes</th>
+    <td><span class="tag medium">4 found</span></td></tr>
+    <tr><th scope="row"><b>PI1.2</b> Accept only complete and accurate input</th>
+    <td><span class="tag high">2 found, 2 serious</span></td></tr>
+    <tr><th scope="row"><b>PI1.3</b> Process data correctly</th>
+    <td>Nothing found</td></tr>
+    </tbody>
+  </table>
+</section>
+<section><h2>What was checked</h2><ul class="checks-run">
+  <li><b>Code patterns</b><br>1 file checked with 141 rules
+</li>
+  <li><b>Passwords and keys</b><br>4 files checked
+<br><span class="quiet">There is no Git history here, so deleted keys could not be checked.</span></li>
+  <li><b>Third-party parts</b><br>4 parts found, compared with the OSV database of known problems
+</li>
+  <li><b>Card payments</b><br>Payment notices, card storage, card forms and payment page scripts checked
+</li>
+  <li><b>Settings and setup</b><br>Database rules, containers, cloud settings and build workflows checked
+</li>
+  <li><b>How the project is run</b><br>Tests, change checks, reviewers and update settings looked for
+</li>
+  <li><b>Hard-to-follow code</b><br>4 functions measured
+</li>
+</ul>
+</section>
+</main>
+<footer><div class="addresses">
+  <address><strong>Sivil Consults LTD Co, New Mexico</strong><br>1209 Mountain Road PL NE, #13347<br>Albuquerque, NM 87110<br><a href="tel:+14028706660">402-870-6660</a></address>
+  <address><strong>Sivil Consults LTD Co, Nebraska</strong><br>1020 Leavenworth Street, #330<br>Omaha, NE 68102<br><a href="tel:+15312074113">531-207-4113</a></address>
+</div><p>Security requirement text from OWASP ASVS 5.0.0, © OWASP Foundation, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></footer>
+</body>
+</html>

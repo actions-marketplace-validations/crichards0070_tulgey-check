@@ -1,0 +1,12 @@
+name: Tulgey free check
+description: Looks for five costly mistakes in apps that take payments, and explains each in plain words.
+author: Sivil Consults LTD Co
+branding:
+  icon: check-square
+  color: yellow
+runs:
+  using: composite
+  steps:
+    - name: Check
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/tulgey_free_check.py" "$GITHUB_WORKSPACE"
